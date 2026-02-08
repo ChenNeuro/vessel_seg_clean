@@ -1,0 +1,70 @@
+name: Perf Gate
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      baseline_json:
+        description: "Baseline benchmark JSON path"
+        required: false
+        default: "benchmarks/baseline_normal20.json"
+      candidate_json:
+        description: "Candidate benchmark JSON path"
+        required: false
+        default: "benchmarks/baseline_normal20.json"
+      contract_json:
+        description: "Performance contract JSON path"
+        required: false
+        default: "configs/perf_contract.example.json"
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Perf Contract Gate
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'run-perf-gate') }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Resolve Config
+        id: cfg
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline_input="${{ github.event.inputs.baseline_json }}"
+          candidate_input="${{ github.event.inputs.candidate_json }}"
+          contract_input="${{ github.event.inputs.contract_json }}"
+
+          baseline="${baseline_input:-benchmarks/baseline_normal20.json}"
+          candidate="${candidate_input:-benchmarks/baseline_normal20.json}"
+          contract="${contract_input:-configs/perf_contract.example.json}"
+
+          echo "baseline_json=${baseline}" >> "$GITHUB_OUTPUT"
+          echo "candidate_json=${candidate}" >> "$GITHUB_OUTPUT"
+          echo "contract_json=${contract}" >> "$GITHUB_OUTPUT"
+
+      - name: Validate Inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "${{ steps.cfg.outputs.baseline_json }}"
+          test -f "${{ steps.cfg.outputs.candidate_json }}"
+          test -f "${{ steps.cfg.outputs.contract_json }}"
+
+      - name: Compare With Baseline
+        run: |
+          python scripts/perf/compare_benchmark.py \
+            --baseline "${{ steps.cfg.outputs.baseline_json }}" \
+            --candidate "${{ steps.cfg.outputs.candidate_json }}" \
+            --contract "${{ steps.cfg.outputs.contract_json }}" \
+            --output /tmp/perf_compare_report.json

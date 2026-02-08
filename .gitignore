@@ -1,0 +1,44 @@
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+.build/
+build/
+dist/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Test and coverage
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local runners and heavy data
+actions-runner/
+ASOCA2020/
+outputs/
+third_party/
+notebooks/
+paper/
+
+# Optional large artifacts
+*.nrrd
+*.nii
+*.nii.gz
+*.vtp
+*.vti
+*.stl
+*.obj

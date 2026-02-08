@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint + Test + Smoke
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install CI dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-ci.txt
+
+      - name: Ruff
+        run: ruff check scripts/perf tests
+
+      - name: Pytest
+        run: pytest -q
+
+      - name: Perf smoke (baseline vs baseline)
+        run: |
+          python scripts/perf/compare_benchmark.py \
+            --baseline benchmarks/baseline_normal20.json \
+            --candidate benchmarks/baseline_normal20.json \
+            --contract configs/perf_contract.example.json \
+            --output /tmp/perf_compare_smoke.json
+
+      - name: Compile package
+        run: python -m compileall -q vessel_seg scripts/perf
